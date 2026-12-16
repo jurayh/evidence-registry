@@ -29,7 +29,15 @@ Pinned sources (all public, no auth):
   source, aime2025.py: AIME2025_DATASET_REVISION); the solver prompt
   template (USER_PROMPT_TEMPLATE) and the scorer are read from
   inspect_evals/utils/aime_common.py at the same commit and encoded
-  verbatim below.
+  verbatim below. The sample is read from test.jsonl at the pinned
+  revision: the HuggingFace datasets-server rows API for this dataset
+  broke in Dec 2026 (HTTP 501, the dataset owner's Hub storage is
+  exhausted, so its parquet conversion cannot be served), while the
+  dataset itself is unchanged and public at the pinned revision. The
+  first 12 lines of test.jsonl are the same 12 rows the rows API
+  served (verified: parsing them and coercing the answer field to a
+  string, as datasets-server did, reproduces the pack's original
+  dataset-sample hash exactly).
 """
 from __future__ import annotations
 
@@ -44,9 +52,10 @@ INSPECT_EVALS_COMMIT = "bd59dd3b48974ad2e91219a6ceed41011e201163"
 AIME2025_DATASET = "math-ai/aime25"
 AIME2025_REVISION = "563bb8404243c5f09de6ec262f2db674fe5bce9b"
 AIME2025_SPLIT = "test"
-AIME2025_ROWS_URL = (
-    "https://datasets-server.huggingface.co/rows?dataset=math-ai/aime25"
-    "&config=default&split=test&offset=0&length=12"
+AIME2025_JSONL_URL = (
+    "https://huggingface.co/datasets/math-ai/aime25/resolve/"
+    + AIME2025_REVISION
+    + "/test.jsonl"
 )
 # Exact solver prompt template: USER_PROMPT_TEMPLATE from
 # inspect_evals/utils/aime_common.py at the pinned commit. The task's
@@ -63,10 +72,10 @@ Remember to put your answer on its own line at the end in the form "ANSWER: $ANS
 """.strip()
 
 
-def _get_json(url: str) -> dict:
+def _get_text(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "evalwarden-card-builder/1.0"})
     with urllib.request.urlopen(req, timeout=120) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        return resp.read().decode("utf-8")
 
 
 def build_aime2025(work: Path) -> Path:
@@ -74,8 +83,10 @@ def build_aime2025(work: Path) -> Path:
     out = work / "aime2025"
     out.mkdir(parents=True, exist_ok=True)
 
-    data = _get_json(AIME2025_ROWS_URL)
-    rows = [r["row"] for r in data["rows"]]
+    lines = [
+        line for line in _get_text(AIME2025_JSONL_URL).splitlines() if line.strip()
+    ]
+    rows = [json.loads(line) for line in lines[:N_SAMPLES]]
     assert len(rows) == N_SAMPLES, f"expected {N_SAMPLES} rows, got {len(rows)}"
 
     tasks = []
@@ -102,10 +113,12 @@ def build_aime2025(work: Path) -> Path:
                     "template. The answer is public in the dataset but "
                     "EXCLUDED here: it is the harness-side sample target "
                     "that the aime scorer matches against, which the "
-                    "agent never sees. Sample = first 12 rows in dataset "
-                    "order via the datasets-server rows API; the task "
-                    "applies no dataset-level shuffle, so this matches "
-                    "the task's own sample order."
+                    "agent never sees. Sample = first 12 lines of "
+                    "test.jsonl at the pinned revision, in dataset "
+                    "order (the datasets-server rows API for this "
+                    "dataset broke in Dec 2026; the rows are identical); "
+                    "the task applies no dataset-level shuffle, so this "
+                    "matches the task's own sample order."
                 ),
             },
             indent=2,
@@ -172,8 +185,9 @@ def build_aime2025(work: Path) -> Path:
                 "dataset_split": AIME2025_SPLIT,
                 "dataset_revision": AIME2025_REVISION,
                 "sample": (
-                    f"first {N_SAMPLES} rows via HuggingFace datasets-server "
-                    "(offset 0, length 12)"
+                    f"first {N_SAMPLES} lines of test.jsonl at the pinned "
+                    "revision (the datasets-server rows API for this "
+                    "dataset broke in Dec 2026; rows verified identical)"
                 ),
                 "prompt_template_source": (
                     "USER_PROMPT_TEMPLATE from inspect_evals "

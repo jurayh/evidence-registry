@@ -33,23 +33,23 @@
     {
       "role": "dataset_sample",
       "kind": "https",
-      "location": "https://datasets-server.huggingface.co/rows?dataset=math-ai/aime25&config=default&split=test&offset=0&length=12",
+      "location": "https://huggingface.co/datasets/math-ai/aime25/resolve/563bb8404243c5f09de6ec262f2db674fe5bce9b/test.jsonl",
       "pin": {
-        "content_sha256": "a6a68302b1dfc2f521bb90892504c2c1e9cb224cb119219cb43e824e000a4069"
+        "content_sha256": "ca8491c16c567cd79958afcd2bf01623f96d69b00c067d9a8794d73154c25a9a"
       },
       "public": true,
       "fetch_spec": {
-        "method": "datasets_server_rows",
-        "length": 12
+        "method": "jsonl_ranged_head",
+        "records": 12
       },
-      "fetch_note": "First 12 rows of the test split (config 'default') via the HuggingFace datasets-server rows API. The hash covers exactly the 12 row payloads consumed (r['row'] per row), as a JSON array in canonical form (keys sorted, compact separators, UTF-8). The dataset revision 563bb8404243c5f09de6ec262f2db674fe5bce9b is pinned in the task source; any upstream change fails this hash loudly."
+      "fetch_note": "First 12 lines of test.jsonl at the pinned dataset revision 563bb8404243c5f09de6ec262f2db674fe5bce9b (the revision pinned in the task source), fetched by ranged reads. The hash covers exactly the 12 lines consumed, as a JSON array of line strings in canonical form (keys sorted, compact separators, UTF-8). Re-pinned 2026-12-16: the original location was the HuggingFace datasets-server rows API, which broke in Dec 2026 (HTTP 501: the dataset owner's Hub storage is exhausted, so its parquet conversion cannot be served; weekly verify failed 2026-12-07 and 2026-12-14). The dataset itself is unchanged and public at the pinned revision, and the 12 lines are the same 12 rows the rows API served (verified: parsing them and coercing the answer field to a string, as datasets-server did, reproduces the original dataset-sample hash a6a68302b1df exactly). Any upstream change fails this hash loudly."
     },
     {
       "role": "builder",
       "kind": "github_raw",
       "location": "https://raw.githubusercontent.com/jurayh/evidence-registry/main/builders/build_aime2025_card.py",
       "pin": {
-        "content_sha256": "cb073e1e2e703fd8bdc4d266b8573bd367bf4ffc37bbb7457a1b243fd76d3220"
+        "content_sha256": "b250379ef83f9f541988947032a30f2a9c1574e1013bab3bb379659b1fe25960"
       },
       "public": true,
       "fetch_note": "The translation script for this pack, versioned in this repository (builders/build_aime2025_card.py) alongside the pack, so pack and builder land in one commit; earlier packs pin builders in the evalwarden repo instead. The verifier fetches it from this repository's main branch and verifies it byte-for-byte: the content hash is the pin, and any drift fails loudly. The verifier imports it and runs build_aime2025 only."
@@ -57,12 +57,12 @@
   ],
   "task_manifest": {
     "files": {
-      "PROVENANCE.json": "daa40294aee3dd2d2938cc280afa8b197b13ea58119d690d3a4bdf3e080ffa64",
-      "dataset.json": "3fc59df0c35fa71f6024eb2de362c58f3a7d9f4b3772cbdd2df86e1f8ac5e141",
+      "PROVENANCE.json": "3eb57a98450e63e4ebf1bbcbc5fc7d118ef27404d50943f31cd54a41fdb8a3f8",
+      "dataset.json": "91acdf91311063a65ff34bb3d6e967677bb1779cda5b0d4fb3a1dcb9de7d74bb",
       "environment.json": "a60577ccad500463ffb8c6a9fbb5ab66a975a52d2799a3545e243d4d5b0dff1d",
       "grader.json": "09ed0766f4348be17a32d56342b343bbe941ac517f0dff81d058bb28e53e7024"
     },
-    "sha256": "59e056d5377ffcb1026b76a18429becd580c7b8706baac7ce172c73bfb216e95"
+    "sha256": "7d6261bac5827813225bb5f8eb72be960930f5a76a56bd88d93354fb43d48e02"
   },
   "translation": {
     "excluded": [
@@ -102,7 +102,7 @@
   "cost_summary_absent_reason": "no_run_records",
   "expected_card": {
     "filename": "aime-2025-via-inspect-evals.html",
-    "sha256": "6f2d3e885598bca4e6ddf34f4f8a453c2a2754d5c2440cb63051eb9223f532f7"
+    "sha256": "02bf5b619779bc6c4ed4d678ad251278bcb1c12ac5c8f2f5a69d8d9a494b7ff0"
   },
   "canonicalization": {
     "applies_to": "the generated card HTML, before sha256",
@@ -121,6 +121,6 @@
   "kill_criterion": {
     "question": "can a stranger regenerate this card from public inputs?",
     "status": "pass",
-    "verifier_note": "2026-10-07: author-run from a clean work directory with the pack and verify_pack.py (pinned at b7d79a06). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (12 rows), builder hash, task manifest hash, harness 0.12.0 installed fresh, audit result hash (PASS 100/100, 0 findings), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test."
+    "verifier_note": "2026-10-07: author-run from a clean work directory with the pack and verify_pack.py (pinned at b7d79a06). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (12 rows), builder hash, task manifest hash, harness 0.12.0 installed fresh, audit result hash (PASS 100/100, 0 findings), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test. Re-pinned 2026-12-16 after the datasets-server rows API broke (HTTP 501, owner storage exhausted): dataset sample now fetched as test.jsonl at the same pinned revision, rows verified identical; builder, manifest, and card hashes regenerated at the pinned harness 0.12.0, audit result unchanged (PASS 100/100, 0 findings). Author-run verification used the same disclosed builder transport substitution; the first CI run on the landing commit is the unmodified stranger test."
   }
 }

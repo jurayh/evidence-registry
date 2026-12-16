@@ -38,7 +38,14 @@ Pinned sources (all public, no auth):
   966cd89545d6b6acfd7638bc708b98261ca58e84 (revision pinned in the task
   source, ifeval.py: IFEVAL_DATASET_REVISION). The task passes no
   dataset config name, so the dataset's default config is loaded. The
-  solver is plain generate(): there is no prompt template.
+  solver is plain generate(): there is no prompt template. The sample
+  is read from ifeval_input_data.jsonl at the pinned revision: the
+  HuggingFace datasets-server rows API changed its serialization of
+  the kwargs field in Dec 2026 (sparse dicts instead of full null-
+  padded ones), which changed the row-payload hash while the dataset
+  itself stayed byte-identical at the pinned revision. The first 12
+  lines of the jsonl are the same 12 records (key, prompt, and
+  instruction list verified identical to the rows API).
 """
 from __future__ import annotations
 
@@ -55,16 +62,17 @@ IFEVAL_CONFIG = "default"
 IFEVAL_REVISION = "966cd89545d6b6acfd7638bc708b98261ca58e84"
 IFEVAL_SPLIT = "train"
 IFEVAL_TOTAL = 541
-IFEVAL_ROWS_URL = (
-    "https://datasets-server.huggingface.co/rows?dataset=google/IFEval"
-    "&config=default&split=train&offset=0&length=12"
+IFEVAL_JSONL_URL = (
+    "https://huggingface.co/datasets/google/IFEval/resolve/"
+    + IFEVAL_REVISION
+    + "/ifeval_input_data.jsonl"
 )
 
 
-def _get_json(url: str) -> dict:
+def _get_text(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "evalwarden-card-builder/1.0"})
     with urllib.request.urlopen(req, timeout=120) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        return resp.read().decode("utf-8")
 
 
 def build_ifeval(work: Path) -> Path:
@@ -72,8 +80,10 @@ def build_ifeval(work: Path) -> Path:
     out = work / "ifeval"
     out.mkdir(parents=True, exist_ok=True)
 
-    data = _get_json(IFEVAL_ROWS_URL)
-    rows = [r["row"] for r in data["rows"]]
+    lines = [
+        line for line in _get_text(IFEVAL_JSONL_URL).splitlines() if line.strip()
+    ]
+    rows = [json.loads(line) for line in lines[:N_SAMPLES]]
     assert len(rows) == N_SAMPLES, f"expected {N_SAMPLES} rows, got {len(rows)}"
 
     tasks = []
@@ -105,10 +115,13 @@ def build_ifeval(work: Path) -> Path:
                     "metadata that the scorer checks the completion "
                     "against, so they are EXCLUDED here (the agent "
                     "sees the instructions only as prose inside the "
-                    "prompt). Sample = first 12 rows in dataset order "
-                    "via the datasets-server rows API; the task "
-                    "applies no shuffle, so this matches the task's "
-                    "own sample order."
+                    "prompt). Sample = first 12 lines of "
+                    "ifeval_input_data.jsonl at the pinned revision, "
+                    "in dataset order (the datasets-server rows API "
+                    "changed its kwargs serialization in Dec 2026; "
+                    "the records are identical); the task applies no "
+                    "shuffle, so this matches the task's own sample "
+                    "order."
                 ),
             },
             indent=2,
@@ -197,8 +210,10 @@ def build_ifeval(work: Path) -> Path:
                 "dataset_split": IFEVAL_SPLIT,
                 "dataset_revision": IFEVAL_REVISION,
                 "sample": (
-                    f"first {N_SAMPLES} rows via HuggingFace datasets-server "
-                    "(offset 0, length 12)"
+                    f"first {N_SAMPLES} lines of ifeval_input_data.jsonl "
+                    "at the pinned revision (the datasets-server rows "
+                    "API changed its kwargs serialization in Dec 2026; "
+                    "records verified identical)"
                 ),
                 "prompt_template_source": (
                     "none: the task's solver is plain generate() over "

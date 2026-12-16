@@ -1,0 +1,142 @@
+{
+  "schema_version": "evidence-pack-v1",
+  "pack_id": "scicode-via-inspect-evals",
+  "created_utc": "2026-12-16 19:55 UTC",
+  "build_function": "build_scicode",
+  "benchmark": {
+    "name": "SciCode",
+    "definition_source": "inspect_evals/scicode (scicode)",
+    "version": "69a8cfc829fe"
+  },
+  "harness": {
+    "name": "evalwarden",
+    "version": "0.14.2",
+    "install": "pip install evalwarden==0.14.2",
+    "python": "3.12 (advisory; pack authored under 3.12.3)"
+  },
+  "inputs": [
+    {
+      "role": "task_definition",
+      "kind": "git",
+      "location": "https://github.com/UKGovernmentBEIS/inspect_evals",
+      "pin": {
+        "commit": "bd59dd3b48974ad2e91219a6ceed41011e201163",
+        "paths": [
+          "scicode.py",
+          "dataset.py",
+          "prompt_templates.py",
+          "solver.py",
+          "scorer.py",
+          "Dockerfile",
+          "eval.yaml"
+        ]
+      },
+      "public": true,
+      "fetch_note": "Read by the pack author at the pinned commit (the v0.23.0 release tag). The SciCode revision pin (SCICODE_GITHUB_REVISION), the prompt templates, the record-to-sample mapping, the sequential solver, and the sandbox scorer are encoded as constants in the builder script. Machine-verifiable link is the builder script content hash; this pin is for human audit of those constants."
+    },
+    {
+      "role": "dataset_sample",
+      "kind": "https",
+      "location": "https://raw.githubusercontent.com/scicode-bench/SciCode/69a8cfc829fe8788a426ce8b5de6292366dce7ef/eval/data/problems_all.jsonl",
+      "pin": {
+        "content_sha256": "f0e99b86f7ec4d3a60c4269810502c9e9e4e960db6d3b4a3bb29ee6018c16d10"
+      },
+      "public": true,
+      "fetch_spec": {
+        "method": "jsonl_ranged_head",
+        "records": 12
+      },
+      "fetch_note": "First 12 lines of problems_all.jsonl at the SciCode commit pinned in the task source, via ranged head fetch. The hash covers exactly the 12 raw line strings consumed, as a JSON array in canonical form (keys sorted, compact separators, UTF-8). The task source also pins the whole file's SHA256 (38797fef78f434720be6d053b4f3a86839d6f8ea5fb9115450677cd3a6edf81d), verified against the fetched file during pack authoring; any upstream change fails this hash loudly."
+    },
+    {
+      "role": "builder",
+      "kind": "github_raw",
+      "location": "https://raw.githubusercontent.com/jurayh/evidence-registry/main/builders/build_scicode_card.py",
+      "pin": {
+        "content_sha256": "eacb2c9a556a514334c7a32ff874a6cffe54e3da70fdffa6a48fadac905d37d7"
+      },
+      "public": true,
+      "fetch_note": "The translation script for this pack, versioned in this repository (builders/build_scicode_card.py) alongside the pack, so pack and builder land in one commit; earlier packs pin builders in the evalwarden repo instead. The verifier fetches it from this repository's main branch and verifies it byte-for-byte: the content hash is the pin, and any drift fails loudly. The verifier imports it and runs build_scicode only."
+    }
+  ],
+  "task_manifest": {
+    "files": {
+      "PROVENANCE.json": "33248cdc44e3ad4eaa254f5c5923a873f21c8b938af7bd4143c68e633af756e5",
+      "dataset.json": "dda44d05176fe6def7ee9d30c7870bfed2c940caf529e831bcaa6abca869fdb1",
+      "environment.json": "433de9e12532c97a292447e19ac0128840375c2d49c5795b4828e506b728ed2d",
+      "grader.json": "07c89577e69b79f89d1425c62c428629f837726b45fce84c40c24b382f117b1d"
+    },
+    "sha256": "5bfc7e04b34ea7e9a6b7cf5a9a78b3e5c9b0441741ddbdda81a5135d69cadc6c"
+  },
+  "translation": {
+    "excluded": [
+      {
+        "item": "sub_steps[].test_cases and general_tests",
+        "reason": "Harness/sandbox-side scoring material: the scorer executes them against HDF5 targets in the verification sandbox. The agent never sees them."
+      },
+      {
+        "item": "test_data.h5 target data",
+        "reason": "Scorer-side data (Google Drive file pinned by SHA256 in dataset.py) mounted into the verification sandbox; the agent has no sandbox access. This pack does not fetch or verify its bytes."
+      },
+      {
+        "item": "step_background and problem_background_main",
+        "reason": "Withheld from the agent at the default provide_scientific_background=False; only the background prompt variants present them."
+      },
+      {
+        "item": "problem_description_main, problem_io, problem_name",
+        "reason": "Present in the record and thus in harness-side sample metadata, but never presented by the solver at default args; the agent sees the problem_id and the formatted subproblem prompts."
+      }
+    ],
+    "notes": "The pack covers the default task arguments (provide_scientific_background=False, timeout=300, include_dev_set=False). Each problem is solved as a sequence of subproblem user messages in one conversation; the prompt field is that exact message sequence in order (problem_id first, as the sample input) joined by a delimiter that marks separate messages and is not agent-visible text. required_dependencies is agent-visible through the system message template and encoded in task metadata."
+  },
+  "audit_result": {
+    "result": {
+      "schema": "evalwarden.findings",
+      "schema_version": "1.0",
+      "tool": {
+        "name": "evalwarden",
+        "version": "0.14.2"
+      },
+      "eval_id": "SciCode via inspect_evals",
+      "adapter": {
+        "name": "inspect",
+        "version": "0.3.0"
+      },
+      "verdict": "PASS",
+      "score": 100,
+      "findings": [],
+      "unsupported": [
+        "dataset.json:notes",
+        "grader.json:notes"
+      ]
+    },
+    "sha256": "eb387d603c28eb225f2111b730291f36484861d92dec726ac7d3596b89a167f6"
+  },
+  "runs": [],
+  "runs_coverage_note": "Definition-level card: no run records exist. Without runs, COST-002..004 and the attempt leg of GRAD-002 cannot fire; without judgments, trajectories, or repeated-run scores, JUDGE-007..009, TRAJ-001..004, NOISE-001..002, and DATA-001..004 stay silent (DATA-004 additionally needs a training file, TRAJ-004 a spec file, DIFF-001 a baseline run), and GRAD-003 has no declared verifier rule or cached outputs to re-score. JUDGE-001..006 do not apply to the script grader (test execution in the scorer sandbox). The audit correctly stays silent about them. A definition-level card is a floor, not a ceiling.",
+  "cost_summary": null,
+  "cost_summary_absent_reason": "no_run_records",
+  "expected_card": {
+    "filename": "scicode-via-inspect-evals.html",
+    "sha256": "2f8536c4786dc20caa881993922cecf5888cb7324ac7403d6c405b3d4b349d03"
+  },
+  "canonicalization": {
+    "applies_to": "the generated card HTML, before sha256",
+    "rule": "Two mechanical substitutions: (1) replace <footer>...</footer> with <footer></footer>; (2) replace the methodology-table Generated row timestamp cell with the literal TIMESTAMP. The harness version string is kept: the pack pins the exact version, so a version mismatch must fail, not be normalized away."
+  },
+  "repro": {
+    "command": "Save the pack as evidence-pack.json, then run: curl -sSL https://raw.githubusercontent.com/jurayh/evidence-registry/ac87a383350691e68d643ddf8d4f589cc7563081/verify_pack.py -o /tmp/ep_verify.py && python3 /tmp/ep_verify.py evidence-pack.json --work-dir /tmp/ep_work",
+    "verifier": {
+      "location": "https://github.com/jurayh/evidence-registry/blob/main/verify_pack.py",
+      "pin": {
+        "commit": "ac87a383350691e68d643ddf8d4f589cc7563081",
+        "content_sha256": "0ffd0c2fe45a487dc6851a57e07b50649e43f98d98be47e38118ad8491d27346"
+      }
+    }
+  },
+  "kill_criterion": {
+    "question": "can a stranger regenerate this card from public inputs?",
+    "status": "pass",
+    "verifier_note": "2026-12-16: author-run from a clean work directory with the pack and verify_pack.py (pinned at ac87a383). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (12 records), builder hash, task manifest hash, harness 0.14.2 installed fresh, audit result hash (PASS 100/100, 0 findings), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test."
+  }
+}

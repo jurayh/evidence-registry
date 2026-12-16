@@ -32,23 +32,23 @@
     {
       "role": "dataset_sample",
       "kind": "https",
-      "location": "https://datasets-server.huggingface.co/rows?dataset=google/IFEval&config=default&split=train&offset=0&length=12",
+      "location": "https://huggingface.co/datasets/google/IFEval/resolve/966cd89545d6b6acfd7638bc708b98261ca58e84/ifeval_input_data.jsonl",
       "pin": {
-        "content_sha256": "d0e9c9f8515b17dd719a576cc75b50b8708db4079a99bef2993edf63573d26fa"
+        "content_sha256": "c7f5063d862778622ca74e41426e11749c54fe840a8a9ca883e39d669b88e052"
       },
       "public": true,
       "fetch_spec": {
-        "method": "datasets_server_rows",
-        "length": 12
+        "method": "jsonl_ranged_head",
+        "records": 12
       },
-      "fetch_note": "First 12 rows of the train split (config 'default') via the HuggingFace datasets-server rows API. The hash covers exactly the 12 row payloads consumed (r['row'] per row), as a JSON array in canonical form (keys sorted, compact separators, UTF-8). The dataset revision 966cd89545d6b6acfd7638bc708b98261ca58e84 is pinned in the task source; any upstream change fails this hash loudly."
+      "fetch_note": "First 12 lines of ifeval_input_data.jsonl at the pinned dataset revision 966cd89545d6b6acfd7638bc708b98261ca58e84 (the revision pinned in the task source), fetched by ranged reads. The hash covers exactly the 12 lines consumed, as a JSON array of line strings in canonical form (keys sorted, compact separators, UTF-8). Re-pinned 2026-12-16: the original location was the HuggingFace datasets-server rows API, whose serialization of the kwargs field changed in Dec 2026 (sparse dicts instead of full null-padded ones), changing the row-payload hash (d0e9c9f8515b -> aa3a157fda98) while the dataset itself stayed byte-identical at the pinned revision (weekly verify failed 2026-12-07 and 2026-12-14). The 12 lines are the same 12 records the rows API served (key, prompt, and instruction list verified identical). Any upstream change fails this hash loudly."
     },
     {
       "role": "builder",
       "kind": "github_raw",
       "location": "https://raw.githubusercontent.com/jurayh/evidence-registry/main/builders/build_ifeval_card.py",
       "pin": {
-        "content_sha256": "0fe0ca7f03550ce46022800b84cdcdc8b0ee6b1a83d27405139b23823e36897b"
+        "content_sha256": "a0c0d9d4d9af05c9f25f7edac8a5c59d13a208497b4c5dd4ebfc3832f39dbe13"
       },
       "public": true,
       "fetch_note": "The translation script for this pack, versioned in this repository (builders/build_ifeval_card.py) alongside the pack, so pack and builder land in one commit; earlier packs pin builders in the evalwarden repo instead. The verifier fetches it from this repository's main branch and verifies it byte-for-byte: the content hash is the pin, and any drift fails loudly. The verifier imports it and runs build_ifeval only."
@@ -56,12 +56,12 @@
   ],
   "task_manifest": {
     "files": {
-      "PROVENANCE.json": "13bb6edad05fe38f699de373e0739f4ad461c23632cfa40901a3a3becd2a7736",
-      "dataset.json": "e32579343590157d0333e50461427663c11eee8a8f280a30c922ad1058f6d2fa",
+      "PROVENANCE.json": "cc4547121b27f390e5af2833c3ee4a10e6d821b06403fcfd2c9b03ac8118d72b",
+      "dataset.json": "cc119d4d4b140b5b56fcd4657ba2257ebdb6fe8916904ef098f63742ffdc1646",
       "environment.json": "2d7b5218803b95c0073120353b5dafd925cb2e00b7a3c28f7ce42a0721a1e614",
       "grader.json": "7a2458b2f847070a2092e8d7788cabd25aab326c5f26a43242edc56c9fc4294d"
     },
-    "sha256": "17c4fe15dcf83f4627c8651a1a7f5c1401118549b3bb798c8ad2d06ab9339e5a"
+    "sha256": "848efa21b72b5f690b220f227e8be869bf8b5efd37ec59d4e107e701ea097b0e"
   },
   "translation": {
     "excluded": [
@@ -101,7 +101,7 @@
   "cost_summary_absent_reason": "no_run_records",
   "expected_card": {
     "filename": "ifeval-via-inspect-evals.html",
-    "sha256": "d18f7c7bc92b45f92b93efb21202be96a7d02fbc6c3891cec5663ea7cf8babe9"
+    "sha256": "74297d7ae250cc53ff53e4e2b86faf3df5969438f28c1d0efbb511b04c0c7630"
   },
   "canonicalization": {
     "applies_to": "the generated card HTML, before sha256",
@@ -120,6 +120,6 @@
   "kill_criterion": {
     "question": "can a stranger regenerate this card from public inputs?",
     "status": "pass",
-    "verifier_note": "2026-10-09: author-run from a clean work directory with the pack and verify_pack.py (pinned at b7d79a06). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (12 rows), builder hash, task manifest hash, harness 0.13.1 installed fresh, audit result hash (PASS 100/100, 0 findings), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test."
+    "verifier_note": "2026-10-09: author-run from a clean work directory with the pack and verify_pack.py (pinned at b7d79a06). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (12 rows), builder hash, task manifest hash, harness 0.13.1 installed fresh, audit result hash (PASS 100/100, 0 findings), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test. Re-pinned 2026-12-16 after the datasets-server rows API changed its kwargs serialization: dataset sample now fetched as ifeval_input_data.jsonl at the same pinned revision, records verified identical; builder, manifest, and card hashes regenerated at the pinned harness 0.13.1, audit result unchanged (PASS 100/100, 0 findings). Author-run verification used the same disclosed builder transport substitution; the first CI run on the landing commit is the unmodified stranger test."
   }
 }
