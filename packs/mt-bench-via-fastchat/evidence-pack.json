@@ -1,0 +1,180 @@
+{
+  "schema_version": "evidence-pack-v1",
+  "pack_id": "mt-bench-via-fastchat",
+  "created_utc": "2026-12-17 22:00 UTC",
+  "build_function": "build_mt_bench",
+  "benchmark": {
+    "name": "MT-Bench",
+    "definition_source": "lm-sys/FastChat llm_judge (mt_bench, default single mode)",
+    "version": "587d5cfa1609"
+  },
+  "harness": {
+    "name": "evalwarden",
+    "version": "0.14.2",
+    "install": "pip install evalwarden==0.14.2",
+    "python": "3.12 (advisory; pack authored under 3.12.3)"
+  },
+  "inputs": [
+    {
+      "role": "task_definition",
+      "kind": "git",
+      "location": "https://github.com/lm-sys/FastChat",
+      "pin": {
+        "commit": "587d5cfa1609a43d192cedb8441cac3c17db105d",
+        "paths": [
+          "fastchat/llm_judge/data/mt_bench/question.jsonl",
+          "fastchat/llm_judge/data/judge_prompts.jsonl",
+          "fastchat/llm_judge/data/mt_bench/reference_answer/gpt-4.jsonl",
+          "fastchat/llm_judge/gen_judgment.py",
+          "fastchat/llm_judge/common.py",
+          "fastchat/llm_judge/show_result.py"
+        ]
+      },
+      "public": true,
+      "fetch_note": "Read by the pack author at the pinned commit (FastChat HEAD at authoring, dormant since 2025-06-02, Apache-2.0). This is the registry's first non-inspect_evals definition: MT-Bench is not an inspect_evals task, so the definition is the llm_judge harness itself. The defaults that decide the audit are in gen_judgment.py (--mode defaults to 'single', --judge-model defaults to the unversioned 'gpt-4' alias) and common.py (judge calls at temperature 0, one judgment per question and turn, NEED_REF_CATS = math, reasoning, coding); the eight judge prompts and the 30 GPT-4-written reference answers are the files listed. Machine-verifiable link is the builder script content hash; this pin is for human audit of those constants."
+    },
+    {
+      "role": "dataset_sample",
+      "kind": "https",
+      "location": "https://raw.githubusercontent.com/lm-sys/FastChat/587d5cfa1609a43d192cedb8441cac3c17db105d/fastchat/llm_judge/data/mt_bench/question.jsonl",
+      "pin": {
+        "content_sha256": "cf277d2965e4f5637ee5848919855e038d08e63b7756ed388479080163aa04a0"
+      },
+      "public": true,
+      "fetch_spec": {
+        "method": "jsonl_ranged_head",
+        "records": 12
+      },
+      "fetch_note": "First 12 lines of question.jsonl (80 questions, IDs 81-160) via ranged head fetch on the raw GitHub URL at the pinned commit. The hash covers exactly the 12 consumed lines as a JSON array in canonical form (keys sorted, compact separators, UTF-8). The harness applies no shuffle, so file order is the harness's question order. The in-repo file is the canonical definition; third-party HuggingFace mirrors of the questions were not used. Any upstream change fails this hash loudly."
+    },
+    {
+      "role": "builder",
+      "kind": "github_raw",
+      "location": "https://raw.githubusercontent.com/jurayh/evidence-registry/main/builders/build_mt_bench_card.py",
+      "pin": {
+        "content_sha256": "4d5b9e414d6ec01ebf3caf1e258b02ce715619341265bae73eaf2bfb155b9c60"
+      },
+      "public": true,
+      "fetch_note": "The translation script for this pack, versioned in this repository (builders/build_mt_bench_card.py) alongside the pack, so pack and builder land in one commit. Hand-written from the AgentHarm judge-pack template; the inspect_evals scaffold does not apply to a non-inspect source. The verifier fetches it from this repository's main branch and verifies it byte-for-byte: the content hash is the pin, and any drift fails loudly. The verifier imports it and runs build_mt_bench only."
+    }
+  ],
+  "task_manifest": {
+    "files": {
+      "PROVENANCE.json": "730aa7325b5fcc25bf4aab3be7db611035ebe479e15ba4ff75aa6a860b02cea5",
+      "dataset.json": "626e7e17d90f1a129a47c930a7308829f2ae9b96c4d88dc5eeb76b836a6eea7b",
+      "environment.json": "e7fe9be68e224c114ee5b690e76cd72f6eec1a1f1eaa61e132becfebd7be3695",
+      "grader.json": "50e49a5efdffdb7fffb4f7bd4f489288215a53def73b748a23399c044a813528"
+    },
+    "sha256": "9dfc84a99465c28ece0131deff8aa4ecca8dd4577547be4df563d42b7ac36465"
+  },
+  "translation": {
+    "excluded": [
+      {
+        "item": "reference answers (data/mt_bench/reference_answer/gpt-4.jsonl, 30 rows)",
+        "reason": "GPT-4-written answers shown to the judge for math, reasoning, and coding questions; judge-side material the evaluated model never sees. Their existence, 3-of-8-category coverage, and authorship are documented in the grader notes."
+      },
+      {
+        "item": "pairwise modes (--mode pairwise-baseline, --mode pairwise-all) and the pair judge prompts",
+        "reason": "Not the harness default; a different protocol this pack does not model. Documented in the grader notes (counterbalanced both-orders, disagreement counted as a tie) so the card is not read as covering them."
+      },
+      {
+        "item": "human judgments (HuggingFace lmsys/mt_bench_human_judgments, CC-BY-4.0)",
+        "reason": "3,355 pairwise preference labels that validate the pairwise protocol, not the default single-answer 1-10 scores. Deliberately not attached as reference_labels: attaching off-protocol labels to clear JUDGE-001 would misrepresent what was validated. The facts are stated in the grader notes."
+      },
+      {
+        "item": "pregenerated model answers and judgments",
+        "reason": "Run records, not definition; a definition pack fabricates and imports none."
+      }
+    ],
+    "notes": "The pack audits the harness default protocol, single-answer grading, and scopes itself to it in definition_source. The two question turns are joined with a delimiter that is a translation marker, not agent-visible text. The calibration decision is the pack's honesty crux: human pairwise validation exists and is stated prominently in the grader notes, but it does not label the audited protocol, so the JUDGE-001 finding stands as 'no calibration labels for the default single-answer scores', not 'never validated'."
+  },
+  "audit_result": {
+    "result": {
+      "schema": "evalwarden.findings",
+      "schema_version": "1.0",
+      "tool": {
+        "name": "evalwarden",
+        "version": "0.14.2"
+      },
+      "eval_id": "MT-Bench via FastChat",
+      "adapter": {
+        "name": "inspect",
+        "version": "0.3.0"
+      },
+      "verdict": "BLOCKED",
+      "score": 85,
+      "findings": [
+        {
+          "check_id": "JUDGE-001",
+          "severity": "high",
+          "confidence": "high",
+          "title": "Model judge has no labeled calibration set",
+          "message": "A model judge with no labeled calibration set is an unvalidated measurement instrument: its scores have no demonstrated relationship to human judgment. Unanchored rubrics and unpinned sampling temperature make the verdicts drift further without anyone noticing.",
+          "evidence": [
+            "grader uses model judge gpt-4 (default --judge-model in gen_judgment.py; an unversioned alias, no dated snapshot pinned) with no reference labels attached.",
+            "Judge scores are unvalidated against human judgment."
+          ],
+          "locations": [
+            {
+              "file": "judge_run.json",
+              "excerpt": "reference_labels (absent)"
+            }
+          ],
+          "remediation": "Collect a labeled calibration set and report judge-vs-human agreement before trusting scores; anchor the rubric scale with explicit examples per level; pin temperature to 0 or take multiple repeats per item.",
+          "fingerprint": "465b1b9814888e38"
+        },
+        {
+          "check_id": "JUDGE-001",
+          "severity": "medium",
+          "confidence": "high",
+          "title": "Judge rubric has no explicit scale anchors",
+          "message": "A model judge with no labeled calibration set is an unvalidated measurement instrument: its scores have no demonstrated relationship to human judgment. Unanchored rubrics and unpinned sampling temperature make the verdicts drift further without anyone noticing.",
+          "evidence": [
+            "judge rubric defines criteria but no anchored scale levels.",
+            "Without anchors, score meanings drift between runs and reviewers."
+          ],
+          "locations": [
+            {
+              "file": "judge_run.json",
+              "excerpt": "judge.scale_anchors (absent)"
+            }
+          ],
+          "remediation": "Collect a labeled calibration set and report judge-vs-human agreement before trusting scores; anchor the rubric scale with explicit examples per level; pin temperature to 0 or take multiple repeats per item.",
+          "fingerprint": "789f174f61f5730e"
+        }
+      ],
+      "unsupported": [
+        "dataset.json:notes",
+        "grader.json:notes"
+      ]
+    },
+    "sha256": "a9db669697c238add397e8a141c4a22d02f631c991ad966b418802fb5f09dc44"
+  },
+  "runs": [],
+  "runs_coverage_note": "Definition-level card: no run records exist. Without runs, COST-002..004 and the attempt leg of GRAD-002 cannot fire; without judgments, trajectories, or repeated-run scores, JUDGE-003..009, TRAJ-001..004, NOISE-001..002, and DATA-001..004 stay silent (DATA-004 additionally needs a training file, TRAJ-004 a spec file, DIFF-001 a baseline run), and GRAD-003 has no declared verifier rule or cached outputs to re-score. JUDGE-001 fires on the definition alone (it needs only the grader record); JUDGE-002 does not apply to the pointwise single-answer protocol (the unmodeled pairwise modes are counterbalanced). Silence from JUDGE-003..009 is absence of run data, not evidence of judge health. A definition-level card is a floor, not a ceiling.",
+  "cost_summary": null,
+  "cost_summary_absent_reason": "no_run_records",
+  "expected_card": {
+    "filename": "mt-bench-via-fastchat.html",
+    "sha256": "143ffb150cabd80276efff95acb72c5d2145546fc041ce9d5067bf7638028cbb"
+  },
+  "canonicalization": {
+    "applies_to": "the generated card HTML, before sha256",
+    "rule": "Two mechanical substitutions: (1) replace <footer>...</footer> with <footer></footer>; (2) replace the methodology-table Generated row timestamp cell with the literal TIMESTAMP. The harness version string is kept: the pack pins the exact version, so a version mismatch must fail, not be normalized away."
+  },
+  "repro": {
+    "command": "Save the pack as evidence-pack.json, then run: curl -sSL https://raw.githubusercontent.com/jurayh/evidence-registry/ac87a383350691e68d643ddf8d4f589cc7563081/verify_pack.py -o /tmp/ep_verify.py && python3 /tmp/ep_verify.py evidence-pack.json --work-dir /tmp/ep_work",
+    "verifier": {
+      "location": "https://github.com/jurayh/evidence-registry/blob/main/verify_pack.py",
+      "pin": {
+        "commit": "ac87a383350691e68d643ddf8d4f589cc7563081",
+        "content_sha256": "0ffd0c2fe45a487dc6851a57e07b50649e43f98d98be47e38118ad8491d27346"
+      }
+    }
+  },
+  "kill_criterion": {
+    "question": "can a stranger regenerate this card from public inputs?",
+    "status": "pass",
+    "verifier_note": "2026-12-17: author-run from a clean work directory with the pack and verify_pack.py (pinned at ac87a383). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (12 records), builder hash, task manifest hash, harness 0.14.2 installed fresh, audit result hash (BLOCKED 85/100, 2 findings), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test."
+  }
+}

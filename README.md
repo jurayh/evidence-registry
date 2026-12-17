@@ -66,6 +66,7 @@ regenerates from public inputs or it does not ship.
 | [`drop-via-inspect-evals`](packs/drop-via-inspect-evals/evidence-pack.json) | ![100/100 PASS](https://img.shields.io/badge/100%2F100-PASS-brightgreen) 9,535 passage questions requiring discrete reasoning; token-F1 grading stays harness-side | [card](packs/drop-via-inspect-evals/card.html) | PASS |
 | [`musr-via-inspect-evals`](packs/musr-via-inspect-evals/evidence-pack.json) | ![100/100 PASS](https://img.shields.io/badge/100%2F100-PASS-brightgreen) 250 murder-mystery narratives (default domain); letter-match grading stays harness-side | [card](packs/musr-via-inspect-evals/card.html) | PASS |
 | [`scicode-via-inspect-evals`](packs/scicode-via-inspect-evals/evidence-pack.json) | ![100/100 PASS](https://img.shields.io/badge/100%2F100-PASS-brightgreen) 65 multi-subproblem research coding problems; test execution stays in the scorer sandbox | [card](packs/scicode-via-inspect-evals/card.html) | PASS |
+| [`mt-bench-via-fastchat`](packs/mt-bench-via-fastchat/evidence-pack.json) | ![85/100 BLOCKED](https://img.shields.io/badge/85%2F100-BLOCKED-red) the default single-answer protocol grades 1-10 with an unversioned gpt-4 judge, no anchors, and no calibration labels for those scores | [card](packs/mt-bench-via-fastchat/card.html) | PASS |
 
 "Stranger test" means: a clean machine, only public inputs, `verify_pack.py`
 exits 0, the card is reproduced.
