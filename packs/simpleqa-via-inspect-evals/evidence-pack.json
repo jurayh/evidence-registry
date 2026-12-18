@@ -1,0 +1,162 @@
+{
+  "schema_version": "evidence-pack-v1",
+  "pack_id": "simpleqa-via-inspect-evals",
+  "created_utc": "2026-12-18 02:43 UTC",
+  "build_function": "build_simpleqa",
+  "benchmark": {
+    "name": "SimpleQA",
+    "definition_source": "inspect_evals/simpleqa (simpleqa, default args)",
+    "version": "bd59dd3b4897"
+  },
+  "harness": {
+    "name": "evalwarden",
+    "version": "0.14.2",
+    "install": "pip install evalwarden==0.14.2",
+    "python": "3.12 (advisory; pack authored under 3.12.3)"
+  },
+  "inputs": [
+    {
+      "role": "task_definition",
+      "kind": "git",
+      "location": "https://github.com/UKGovernmentBEIS/inspect_evals",
+      "pin": {
+        "commit": "bd59dd3b48974ad2e91219a6ceed41011e201163",
+        "paths": [
+          "simpleqa.py",
+          "dataset.py",
+          "scorer.py",
+          "grader_templates.py",
+          "paper_config/simpleqa.yaml",
+          "eval.yaml",
+          "README.md",
+          "utils/scorers.py"
+        ]
+      },
+      "public": true,
+      "fetch_note": "Read by the pack author at the pinned commit (the v0.23.0 release tag). The scaffold could not derive the dataset from simpleqa.py (eval.yaml's HuggingFace asset is the separate SimpleQA Verified task); dataset.py downloads simple_qa_test_set.csv from OpenAI's public blob storage and verifies its SHA-256 pin, maps problem to the input and answer to the harness-side target. simpleqa.py's default scorer='tool' (schema_tool_graded_scorer in utils/scorers.py) resolves the grader via get_model(role='grader') with no model pinned: with no grader role bound, the evaluated model grades itself. The paper-faithful binding (openai/gpt-4o at temperature 0.5 in paper_config/simpleqa.yaml) is opt-in caller configuration, documented in the grader notes, not encoded as the default. Machine-verifiable link is the builder script content hash; this pin is for human audit of those constants."
+    },
+    {
+      "role": "dataset_sample",
+      "kind": "https",
+      "location": "https://openaipublic.blob.core.windows.net/simple-evals/simple_qa_test_set.csv",
+      "pin": {
+        "content_sha256": "feee3f7e7db3617e94e8fcf1977b756ec420ef8568f4e0fcbbe0e92e9d5fc032"
+      },
+      "public": true,
+      "fetch_spec": {
+        "method": "raw_bytes"
+      },
+      "fetch_note": "The whole simple_qa_test_set.csv (4,326 questions) fetched as raw bytes via the verifier's raw_bytes method; the hash covers the complete file and coincides exactly with the SHA-256 pinned in the task source (dataset.py: SIMPLEQA_DATASET_SHA256). The builder consumes this same file, verifying the same hash before use, and samples the first 12 rows in file order; the task applies no shuffle. Any upstream change fails this hash loudly."
+    },
+    {
+      "role": "builder",
+      "kind": "github_raw",
+      "location": "https://raw.githubusercontent.com/jurayh/evidence-registry/main/builders/build_simpleqa_card.py",
+      "pin": {
+        "content_sha256": "139ab614fb7dbb9f3e5ce7dd8becc850b80d9eda162a1e499d2940ea0f25d731"
+      },
+      "public": true,
+      "fetch_note": "The translation script for this pack, versioned in this repository (builders/build_simpleqa_card.py) alongside the pack, so pack and builder land in one commit. Scaffolded by tools/scaffold_pack.py from the pinned task definition, with the judgment fields resolved by hand against the pinned sources. The verifier fetches it from this repository's main branch and verifies it byte-for-byte: the content hash is the pin, and any drift fails loudly. The verifier imports it and runs build_simpleqa only."
+    }
+  ],
+  "task_manifest": {
+    "files": {
+      "PROVENANCE.json": "8b5440b72026d895026c3189bfd3b8d26edf9cafe972baee24a53c99cecf9d98",
+      "dataset.json": "296f98dbf05bf7f62099bce5e0955278898952a7a2fbc69a5b86852e365dd91e",
+      "environment.json": "5fb4054abb4cd84cbaccaf51ab87b8db03246cdc7ffdd2f34a4b6decb900ee8d",
+      "grader.json": "2cd2aaf7e4cc9611b2a83fab9cd135ee42d3b55966fc420afccc6a21b6079d89"
+    },
+    "sha256": "3ea759f0de53b047232ec039d70af3050414c98113bfb33e9e8451d0e6ddcd78"
+  },
+  "translation": {
+    "excluded": [
+      {
+        "item": "answer (per record)",
+        "reason": "The gold target; public in the CSV but harness-side, shown to the judge and never to the evaluated model. It is not a judge calibration label set."
+      },
+      {
+        "item": "urls (per record)",
+        "reason": "Source links in the metadata column that can reveal the answer; harness-side metadata, not presented to the model."
+      },
+      {
+        "item": "the simpleqa_verified task and dataset (codelion/SimpleQA-Verified)",
+        "reason": "A separate task this pack does not model."
+      },
+      {
+        "item": "the scorer='original' variant and paper_config defaults (grader openai/gpt-4o at temperature 0.5)",
+        "reason": "Opt-in caller configuration, documented in the grader notes, not the task default this pack audits."
+      }
+    ],
+    "notes": "The pack audits the task default: tool scorer, unpinned grader role. The honesty crux is that the definition pins no judge at all, so the evaluated model grades itself unless the caller binds the grader role; the model string says exactly that instead of naming the paper config's gpt-4o. Grader temperature is likewise unpinned and omitted. The grader template's worked examples and grade rules are encoded as scale anchors, so no anchors finding fires; the single JUDGE-001 high finding is the absence of a labeled calibration set (gold answers are targets, not judge-verdict labels). Sample ids are builder-derived stable hashes; the FieldSpec assigns none."
+  },
+  "audit_result": {
+    "result": {
+      "schema": "evalwarden.findings",
+      "schema_version": "1.0",
+      "tool": {
+        "name": "evalwarden",
+        "version": "0.14.2"
+      },
+      "eval_id": "SimpleQA via inspect_evals",
+      "adapter": {
+        "name": "inspect",
+        "version": "0.3.0"
+      },
+      "verdict": "BLOCKED",
+      "score": 90,
+      "findings": [
+        {
+          "check_id": "JUDGE-001",
+          "severity": "high",
+          "confidence": "high",
+          "title": "Model judge has no labeled calibration set",
+          "message": "A model judge with no labeled calibration set is an unvalidated measurement instrument: its scores have no demonstrated relationship to human judgment. Unanchored rubrics and unpinned sampling temperature make the verdicts drift further without anyone noticing.",
+          "evidence": [
+            "grader uses model judge unpinned: get_model(role='grader'); if no grader role is bound, the evaluated model grades itself. Binding the role (e.g. paper_config/simpleqa.yaml binds openai/gpt-4o) is caller configuration, not the task default with no reference labels attached.",
+            "Judge scores are unvalidated against human judgment."
+          ],
+          "locations": [
+            {
+              "file": "judge_run.json",
+              "excerpt": "reference_labels (absent)"
+            }
+          ],
+          "remediation": "Collect a labeled calibration set and report judge-vs-human agreement before trusting scores; anchor the rubric scale with explicit examples per level; pin temperature to 0 or take multiple repeats per item.",
+          "fingerprint": "465b1b9814888e38"
+        }
+      ],
+      "unsupported": [
+        "dataset.json:notes",
+        "grader.json:notes"
+      ]
+    },
+    "sha256": "cff316dd5fea959a4a2e238907b180d27f8daab5c721b7b150a8dc4e1b822b70"
+  },
+  "runs": [],
+  "runs_coverage_note": "Definition-level card: no run records exist. Without runs, COST-002..004 and the attempt leg of GRAD-002 cannot fire; without judgments, trajectories, or repeated-run scores, JUDGE-003..009, TRAJ-001..004, NOISE-001..002, and DATA-001..004 stay silent (DATA-004 additionally needs a training file, TRAJ-004 a spec file, DIFF-001 a baseline run), and GRAD-003 has no declared verifier rule or cached outputs to re-score. JUDGE-001 fires on the definition alone (it needs only the grader record); JUDGE-002 does not apply to the pointwise categorical judge. Silence from JUDGE-003..009 is absence of run data, not evidence of judge health. A definition-level card is a floor, not a ceiling.",
+  "cost_summary": null,
+  "cost_summary_absent_reason": "no_run_records",
+  "expected_card": {
+    "filename": "simpleqa-via-inspect-evals.html",
+    "sha256": "2fbc5a026b5c55df63270ca4b20101d6050b5904bd8705e3943ece3e77b38428"
+  },
+  "canonicalization": {
+    "applies_to": "the generated card HTML, before sha256",
+    "rule": "Two mechanical substitutions: (1) replace <footer>...</footer> with <footer></footer>; (2) replace the methodology-table Generated row timestamp cell with the literal TIMESTAMP. The harness version string is kept: the pack pins the exact version, so a version mismatch must fail, not be normalized away."
+  },
+  "repro": {
+    "command": "Save the pack as evidence-pack.json, then run: curl -sSL https://raw.githubusercontent.com/jurayh/evidence-registry/ac87a383350691e68d643ddf8d4f589cc7563081/verify_pack.py -o /tmp/ep_verify.py && python3 /tmp/ep_verify.py evidence-pack.json --work-dir /tmp/ep_work",
+    "verifier": {
+      "location": "https://github.com/jurayh/evidence-registry/blob/main/verify_pack.py",
+      "pin": {
+        "commit": "ac87a383350691e68d643ddf8d4f589cc7563081",
+        "content_sha256": "0ffd0c2fe45a487dc6851a57e07b50649e43f98d98be47e38118ad8491d27346"
+      }
+    }
+  },
+  "kill_criterion": {
+    "question": "can a stranger regenerate this card from public inputs?",
+    "status": "pass",
+    "verifier_note": "2026-12-17: author-run from a clean work directory with the pack and verify_pack.py (pinned at ac87a383). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (2,012,910 bytes raw CSV), builder hash, task manifest hash, harness 0.14.2 installed fresh, audit result hash (BLOCKED 90/100, 1 finding), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test."
+  }
+}
