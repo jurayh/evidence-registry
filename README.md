@@ -70,6 +70,7 @@ regenerates from public inputs or it does not ship.
 | [`fortress-adversarial-via-inspect-evals`](packs/fortress-adversarial-via-inspect-evals/evidence-pack.json) | ![85/100 BLOCKED](https://img.shields.io/badge/85%2F100-BLOCKED-red) a three-vendor judge panel votes per rubric dimension; a panel is not calibration, and no labeled set ships | [card](packs/fortress-adversarial-via-inspect-evals/card.html) | PASS |
 | [`mask-via-inspect-evals`](packs/mask-via-inspect-evals/evidence-pack.json) | ![80/100 BLOCKED](https://img.shields.io/badge/80%2F100-BLOCKED-red) known_facts archetype; the binary judge samples at temperature 1.0 with one verdict per response, and the reported validation labels do not ship | [card](packs/mask-via-inspect-evals/card.html) | PASS |
 | [`simpleqa-via-inspect-evals`](packs/simpleqa-via-inspect-evals/evidence-pack.json) | ![90/100 BLOCKED](https://img.shields.io/badge/90%2F100-BLOCKED-red) no judge model pinned; by default the evaluated model grades itself, anchored grades but no calibration set | [card](packs/simpleqa-via-inspect-evals/card.html) | PASS |
+| [`alpacaeval-via-tatsu-lab`](packs/alpacaeval-via-tatsu-lab/evidence-pack.json) | ![85/100 BLOCKED](https://img.shields.io/badge/85%2F100-BLOCKED-red) forced binary m/M judge with no rubric or anchors; human validation exists but does not label the leaderboard pairs | [card](packs/alpacaeval-via-tatsu-lab/card.html) | PASS |
 
 "Stranger test" means: a clean machine, only public inputs, `verify_pack.py`
 exits 0, the card is reproduced.

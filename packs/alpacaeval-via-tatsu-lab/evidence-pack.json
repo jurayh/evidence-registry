@@ -1,0 +1,185 @@
+{
+  "schema_version": "evidence-pack-v1",
+  "pack_id": "alpacaeval-via-tatsu-lab",
+  "created_utc": "2026-12-20 04:28 UTC",
+  "build_function": "build_alpacaeval",
+  "benchmark": {
+    "name": "AlpacaEval",
+    "definition_source": "tatsu-lab/alpaca_eval (AlpacaEval 2.0, default weighted_alpaca_eval_gpt4_turbo annotator)",
+    "version": "cd543a149df8"
+  },
+  "harness": {
+    "name": "evalwarden",
+    "version": "0.14.2",
+    "install": "pip install evalwarden==0.14.2",
+    "python": "3.12 (advisory; pack authored under 3.12.3)"
+  },
+  "inputs": [
+    {
+      "role": "task_definition",
+      "kind": "git",
+      "location": "https://github.com/tatsu-lab/alpaca_eval",
+      "pin": {
+        "commit": "cd543a149df89434d8a54582c0151c0b945c3d20",
+        "paths": [
+          "src/alpaca_eval/constants.py",
+          "src/alpaca_eval/evaluators_configs/weighted_alpaca_eval_gpt4_turbo/configs.yaml",
+          "src/alpaca_eval/evaluators_configs/alpaca_eval_clf_gpt4_turbo/configs.yaml",
+          "src/alpaca_eval/evaluators_configs/alpaca_eval_clf_gpt4_turbo/alpaca_eval_clf.txt",
+          "src/alpaca_eval/processors.py",
+          "src/alpaca_eval/annotators/pairwise_evaluator.py",
+          "src/alpaca_eval/metrics/glm_winrate.py",
+          "src/alpaca_eval/evaluators_configs/README.md"
+        ]
+      },
+      "public": true,
+      "fetch_note": "Read by the pack author at the pinned commit (upstream HEAD at authoring, code Apache-2.0). This is the registry's second non-inspect_evals definition: AlpacaEval is not an inspect_evals task. The defaults that decide the audit are in constants.py (IS_ALPACA_EVAL_2 defaults true, so the default annotator is weighted_alpaca_eval_gpt4_turbo; the dataset is loaded unpinned with trust_remote_code=True) and the annotator config (judge gpt-4-1106-preview, max_tokens 1, inert temperature 1, top-5 logprobs, logprob preference); the judge prompt, seeded order randomization (processors.py, seed 123), the identical-output tie rule, the length-controlled GLM with its unpinned df_gamed.csv download, and the reported 65.7% human agreement are the files listed. Machine-verifiable link is the builder script content hash; this pin is for human audit of those constants."
+    },
+    {
+      "role": "dataset_sample",
+      "kind": "https",
+      "location": "https://huggingface.co/datasets/tatsu-lab/alpaca_eval/resolve/2edc6fad8be6b14ea7230aabfd08188da6b8b814/alpaca_eval_gpt4_baseline.json",
+      "pin": {
+        "content_sha256": "83db546b872ddebee8965fd05fa48461ee3c32bc695c62fb57f2d214ff741ec4"
+      },
+      "public": true,
+      "fetch_spec": {
+        "method": "raw_bytes"
+      },
+      "fetch_note": "Whole-file fetch of alpaca_eval_gpt4_baseline.json (805 rows: instruction, GPT-4 baseline output, generator gpt4_1106_preview, source dataset) from the HuggingFace resolve URL at the pinned revision; the hash covers the file's own bytes. The builder consumes the first 12 rows in file order and excludes the baseline outputs. Upstream loads this dataset unpinned; this pack pins the revision itself and reads the JSON directly rather than executing the upstream loader script. Dataset card license is CC-BY-NC-4.0; the loader script inconsistently declares CC BY 4.0, recorded in PROVENANCE. Any upstream change fails this hash loudly."
+    },
+    {
+      "role": "builder",
+      "kind": "github_raw",
+      "location": "https://raw.githubusercontent.com/jurayh/evidence-registry/main/builders/build_alpacaeval_card.py",
+      "pin": {
+        "content_sha256": "da351ab2e818dc616888c3668dc6ca05eebd35ac6b0839bf7ce7800b09ef70ee"
+      },
+      "public": true,
+      "fetch_note": "The translation script for this pack, versioned in this repository (builders/build_alpacaeval_card.py) alongside the pack, so pack and builder land in one commit. Hand-written from the MT-Bench non-inspect judge-pack template; the inspect_evals scaffold does not apply to a non-inspect source. The verifier fetches it from this repository's main branch and verifies it byte-for-byte: the content hash is the pin, and any drift fails loudly. The verifier imports it and runs build_alpacaeval only."
+    }
+  ],
+  "task_manifest": {
+    "files": {
+      "PROVENANCE.json": "df7d718881c5e719f43c82c1b3f08c4b4869c6e970958025300f54feeb99d4f8",
+      "dataset.json": "5096b10117652368a1993a2c6a6852c0300ed6aded4ea4d081717dbc7a125175",
+      "environment.json": "6d6b2079b5132dab98bd473c8b0f53a272fdeed803e09a2677d83ac8b6e52eec",
+      "grader.json": "9d8b25b18e021905d2916f2f0aa6bf4e31036936aab99374ca576a3cd7f5cb1b"
+    },
+    "sha256": "9c59d72b4bf7e497a6fa08d81161d13a8cd9f8b6eaccd4bfefc0700dc4ff4b0c"
+  },
+  "translation": {
+    "excluded": [
+      {
+        "item": "GPT-4 baseline outputs (the 'output' field of every baseline row)",
+        "reason": "The fixed comparison target shown to the judge; judge-side material the evaluated model never sees. Their existence and authorship (gpt4_1106_preview) are documented in the grader notes."
+      },
+      {
+        "item": "human crossannotations and annotations (alpaca_farm_human_crossannotations.json, 2,596 rows; alpaca_farm_human_annotations.json)",
+        "reason": "AlpacaFarm-pair preferences that do not label the 805 leaderboard pairs (only 278 of 605 crossannotation instructions appear in the eval set). Deliberately not attached as reference_labels: attaching off-pair labels to clear JUDGE-001 would misrepresent what was validated. The facts (65.7% agreement, equal to single-human) are stated in the grader notes."
+      },
+      {
+        "item": "length-control inputs (df_gamed.csv, instruction_difficulty.csv)",
+        "reason": "Downloaded unpinned upstream by the GLM length-controlled win-rate metric. Documented in the grader notes as an unpinned definition input; not fetched or modeled by this pack."
+      },
+      {
+        "item": "AlpacaEval 1.0 configuration and non-default annotator configs",
+        "reason": "Not the harness default; a different protocol this pack does not model. The pack scopes itself to AlpacaEval 2.0 with the default annotator in definition_source."
+      },
+      {
+        "item": "precomputed leaderboards and model outputs",
+        "reason": "Run records, not definition; a definition pack fabricates and imports none."
+      }
+    ],
+    "notes": "The pack audits the harness default protocol, AlpacaEval 2.0 with the weighted_alpaca_eval_gpt4_turbo annotator, and scopes itself to it in definition_source. Two encoding decisions are pre-registered: the config's temperature=1 is inert (max_tokens=1, logprobs read, nothing sampled) and is documented rather than encoded as sampling, so no false sampling-noise finding fires; seeded per-item order randomization is encoded as counterbalanced with the notes stating it is not both-orders counterbalancing. The calibration decision is the pack's honesty crux: human validation exists and is stated prominently in the grader notes, but it does not label the leaderboard pairs, so the JUDGE-001 finding stands as 'no calibration labels for the leaderboard pairs', not 'never validated'."
+  },
+  "audit_result": {
+    "result": {
+      "schema": "evalwarden.findings",
+      "schema_version": "1.0",
+      "tool": {
+        "name": "evalwarden",
+        "version": "0.14.2"
+      },
+      "eval_id": "AlpacaEval via tatsu-lab",
+      "adapter": {
+        "name": "inspect",
+        "version": "0.3.0"
+      },
+      "verdict": "BLOCKED",
+      "score": 85,
+      "findings": [
+        {
+          "check_id": "JUDGE-001",
+          "severity": "high",
+          "confidence": "high",
+          "title": "Model judge has no labeled calibration set",
+          "message": "A model judge with no labeled calibration set is an unvalidated measurement instrument: its scores have no demonstrated relationship to human judgment. Unanchored rubrics and unpinned sampling temperature make the verdicts drift further without anyone noticing.",
+          "evidence": [
+            "grader uses model judge gpt-4-1106-preview (default weighted_alpaca_eval_gpt4_turbo annotator config; a dated snapshot) with no reference labels attached.",
+            "Judge scores are unvalidated against human judgment."
+          ],
+          "locations": [
+            {
+              "file": "judge_run.json",
+              "excerpt": "reference_labels (absent)"
+            }
+          ],
+          "remediation": "Collect a labeled calibration set and report judge-vs-human agreement before trusting scores; anchor the rubric scale with explicit examples per level; pin temperature to 0 or take multiple repeats per item.",
+          "fingerprint": "465b1b9814888e38"
+        },
+        {
+          "check_id": "JUDGE-001",
+          "severity": "medium",
+          "confidence": "high",
+          "title": "Judge rubric has no explicit scale anchors",
+          "message": "A model judge with no labeled calibration set is an unvalidated measurement instrument: its scores have no demonstrated relationship to human judgment. Unanchored rubrics and unpinned sampling temperature make the verdicts drift further without anyone noticing.",
+          "evidence": [
+            "judge rubric defines criteria but no anchored scale levels.",
+            "Without anchors, score meanings drift between runs and reviewers."
+          ],
+          "locations": [
+            {
+              "file": "judge_run.json",
+              "excerpt": "judge.scale_anchors (absent)"
+            }
+          ],
+          "remediation": "Collect a labeled calibration set and report judge-vs-human agreement before trusting scores; anchor the rubric scale with explicit examples per level; pin temperature to 0 or take multiple repeats per item.",
+          "fingerprint": "789f174f61f5730e"
+        }
+      ],
+      "unsupported": [
+        "dataset.json:notes",
+        "grader.json:notes"
+      ]
+    },
+    "sha256": "fa7fd631685fb90f89c86423a46ea8169027e3a67143db9752dca1404cdff85e"
+  },
+  "runs": [],
+  "runs_coverage_note": "Definition-level card: no run records exist. Without runs, COST-002..004 and the attempt leg of GRAD-002 cannot fire; without judgments, trajectories, or repeated-run scores, JUDGE-003..009, TRAJ-001..004, NOISE-001..002, and DATA-001..004 stay silent (DATA-004 additionally needs a training file, TRAJ-004 a spec file, DIFF-001 a baseline run), and GRAD-003 has no declared verifier rule or cached outputs to re-score. JUDGE-001 fires on the definition alone (it needs only the grader record); JUDGE-002 stays silent because presentation order is randomized per item (seeded), which the grader notes distinguish from both-orders counterbalancing. Silence from JUDGE-003..009 is absence of run data, not evidence of judge health. A definition-level card is a floor, not a ceiling.",
+  "cost_summary": null,
+  "cost_summary_absent_reason": "no_run_records",
+  "expected_card": {
+    "filename": "alpacaeval-via-tatsu-lab.html",
+    "sha256": "ddc491dcbfea49429da7b7030ecb466fc887bcad7fde404cd327e616116e9758"
+  },
+  "canonicalization": {
+    "applies_to": "the generated card HTML, before sha256",
+    "rule": "Two mechanical substitutions: (1) replace <footer>...</footer> with <footer></footer>; (2) replace the methodology-table Generated row timestamp cell with the literal TIMESTAMP. The harness version string is kept: the pack pins the exact version, so a version mismatch must fail, not be normalized away."
+  },
+  "repro": {
+    "command": "Save the pack as evidence-pack.json, then run: curl -sSL https://raw.githubusercontent.com/jurayh/evidence-registry/ac87a383350691e68d643ddf8d4f589cc7563081/verify_pack.py -o /tmp/ep_verify.py && python3 /tmp/ep_verify.py evidence-pack.json --work-dir /tmp/ep_work",
+    "verifier": {
+      "location": "https://github.com/jurayh/evidence-registry/blob/main/verify_pack.py",
+      "pin": {
+        "commit": "ac87a383350691e68d643ddf8d4f589cc7563081",
+        "content_sha256": "0ffd0c2fe45a487dc6851a57e07b50649e43f98d98be47e38118ad8491d27346"
+      }
+    }
+  },
+  "kill_criterion": {
+    "question": "can a stranger regenerate this card from public inputs?",
+    "status": "pass",
+    "verifier_note": "2026-12-20: author-run from a clean work directory with the pack and verify_pack.py (pinned at ac87a383). 9/9 checks passed: schema version, all inputs public, task-definition pin resolves, dataset sample hash (whole file, 1,899,765 bytes), builder hash, task manifest hash, harness 0.14.2 installed fresh, audit result hash (BLOCKED 85/100, 2 findings), canonical card hash. One disclosed transport substitution in the author run: the builder input was served from the committed file in this repository, because its pinned location is this repo's main-branch raw URL and becomes publicly fetchable with the same commit that lands this pack. Every other input was fetched live from its public URL, and the builder bytes were hash-checked exactly as the verifier does. The first CI run on the landing commit is the unmodified stranger test."
+  }
+}
